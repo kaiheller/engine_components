@@ -122,6 +122,20 @@
         <label
           ><input id="logDepth" type="checkbox" /> logarithmicDepthBuffer</label
         >
+        <label
+          ><input id="reverseZ" type="checkbox" /> reversedDepthBuffer
+          (reversed-Z)</label
+        >
+      </fieldset>
+      <fieldset>
+        <legend>Flicker</legend>
+        <button id="measure" type="button">Measure flicker here</button>
+        <small
+          >Nudges the camera by a sub-pixel angle 24 times and counts pixels
+          that keep changing colour; shows them in red (click to clear). About
+          1–1.5k is the edges' noise floor.</small
+        >
+        <div id="flicker"></div>
       </fieldset>
       <div id="status"></div>
     </div>

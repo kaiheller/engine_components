@@ -5,6 +5,7 @@
 // names one exact setup.
 import * as THREE from "three";
 import * as OBC from "@thatopen/components";
+import { measureFlicker, showFlicker } from "./flicker";
 
 const query = new URLSearchParams(location.search);
 const flag = (name: string, fallback: boolean) =>
@@ -23,6 +24,7 @@ const settings = {
   offsetHack: flag("offsetHack", false),
   antialias: flag("antialias", true),
   logDepth: flag("logDepth", false),
+  reverseZ: flag("reverseZ", false),
   near: Number(query.get("near") ?? 1),
   far: Number(query.get("far") ?? 1000),
 };
@@ -42,6 +44,9 @@ const container = byId<HTMLDivElement>("container");
 world.renderer = new OBC.SimpleRenderer(components, container, {
   antialias: settings.antialias,
   logarithmicDepthBuffer: settings.logDepth,
+  // Reversed-Z: floats keep their precision near 0, which is now the far plane,
+  // so depth precision barely falls with distance. Needs EXT_clip_control.
+  reversedDepthBuffer: settings.reverseZ,
 } as OBC.SimpleRendererParameters);
 world.camera = new OBC.OrthoPerspectiveCamera(components);
 world.camera.orbitMaxDistance = Infinity;
@@ -91,6 +96,44 @@ await ifcLoader.setup({
   wasm: { path: "/wasm/", absolute: true },
 });
 
+// --- View in the URL -------------------------------------------------------------
+// `cam=px,py,pz,tx,ty,tz` (camera position, then target) is kept up to date as the
+// camera moves, so a copied link reopens on the same spot.
+
+const parsedView = (query.get("cam") ?? "").split(",").map(Number);
+const savedView =
+  parsedView.length === 6 && parsedView.every(Number.isFinite)
+    ? parsedView
+    : null;
+
+world.camera.controls.addEventListener("rest", () => {
+  const p = world.camera.controls.getPosition(new THREE.Vector3());
+  const t = world.camera.controls.getTarget(new THREE.Vector3());
+  setQuery(
+    "cam",
+    [p.x, p.y, p.z, t.x, t.y, t.z].map((n) => n.toFixed(2)).join(","),
+  );
+});
+
+// For poking at the scene from the console; avc.measureFlicker() takes the same
+// options as the button's measurement.
+(window as unknown as { avc: unknown }).avc = {
+  THREE,
+  components,
+  world,
+  fragments,
+  measureFlicker: (options?: Parameters<typeof measureFlicker>[1]) =>
+    measureFlicker(world, options),
+};
+
+byId<HTMLButtonElement>("measure").addEventListener("click", async () => {
+  const output = byId<HTMLDivElement>("flicker");
+  output.textContent = "measuring…";
+  const result = await measureFlicker(world);
+  showFlicker(result);
+  output.textContent = `${result.hotPixels} flickering pixels (near ${result.near}, ${result.distance.toFixed(0)} m away)`;
+});
+
 // --- Loading ---------------------------------------------------------------------
 
 const status = byId<HTMLDivElement>("status");
@@ -121,7 +164,11 @@ const load = async (name: string, bytes: Uint8Array) => {
     `converted in ${((performance.now() - started) / 1000).toFixed(1)} s\n` +
     `box centre ${fmt(centre)}\nbox size   ${fmt(size)}\n` +
     `centre from origin ${centre.length().toFixed(1)} m`;
-  if (!box.isEmpty()) {
+  if (savedView) {
+    // A link that names a view (`cam`) opens on it instead of the whole model.
+    const [px, py, pz, tx, ty, tz] = savedView;
+    await world.camera.controls.setLookAt(px, py, pz, tx, ty, tz, false);
+  } else if (!box.isEmpty()) {
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     await world.camera.controls.fitToSphere(sphere, false);
   }
@@ -196,6 +243,7 @@ const checkbox = (id: keyof typeof settings, onChange: () => void) => {
 checkbox("toOrigin", () => location.reload());
 checkbox("antialias", () => location.reload());
 checkbox("logDepth", () => location.reload());
+checkbox("reverseZ", () => location.reload());
 checkbox("offsetHack", () => {
   for (const material of fragments.core.models.materials.list.values())
     applyOffset(material);
