@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AVC z-fighting check</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        font:
+          13px/1.4 system-ui,
+          sans-serif;
+      }
+      #container {
+        position: absolute;
+        inset: 0;
+      }
+      #panel {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        width: 300px;
+        padding: 12px;
+        background: rgba(255, 255, 255, 0.92);
+        border-radius: 8px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      #panel h3 {
+        margin: 0;
+        font-size: 14px;
+      }
+      #panel fieldset {
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        margin: 0;
+        padding: 6px 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      #panel legend {
+        font-weight: 600;
+      }
+      #panel select,
+      #panel input[type="number"] {
+        width: 100%;
+        box-sizing: border-box;
+      }
+      #status {
+        white-space: pre-wrap;
+        font-family: ui-monospace, monospace;
+        font-size: 11px;
+        color: #333;
+      }
+      #drop {
+        position: absolute;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: rgba(30, 90, 200, 0.25);
+        font-size: 24px;
+        color: #fff;
+        pointer-events: none;
+      }
+      body.dragging #drop {
+        display: flex;
+      }
+      small {
+        color: #666;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="container"></div>
+    <div id="drop">Drop an IFC file</div>
+    <div id="panel">
+      <h3>AVC z-fighting check</h3>
+      <fieldset>
+        <legend>Model</legend>
+        <select id="fixture"></select>
+        <input id="file" type="file" accept=".ifc" />
+        <small>or drop an .ifc anywhere</small>
+      </fieldset>
+      <fieldset>
+        <legend>Conversion (reload to apply)</legend>
+        <label
+          ><input id="toOrigin" type="checkbox" /> COORDINATE_TO_ORIGIN</label
+        >
+        <small
+          >Off = PoC (the IFC's own coordinates). On = ThatOpen default.</small
+        >
+      </fieldset>
+      <fieldset>
+        <legend>Drawing</legend>
+        <label
+          ><input id="offsetHack" type="checkbox" /> IfcLoader example's
+          polygonOffset hack</label
+        >
+        <label
+          >Perspective near plane (m)
+          <input id="near" type="number" step="0.01" min="0.001" />
+        </label>
+        <small
+          >ThatOpen default 1 m; the PoC 0.01 m at the building, up to 1 m from
+          afar.</small
+        >
+        <label
+          >Perspective far plane (m)
+          <input id="far" type="number" step="100" min="1" />
+        </label>
+      </fieldset>
+      <fieldset>
+        <legend>Renderer (page reload)</legend>
+        <label><input id="antialias" type="checkbox" /> antialias</label>
+        <label
+          ><input id="logDepth" type="checkbox" /> logarithmicDepthBuffer</label
+        >
+        <label
+          ><input id="reverseZ" type="checkbox" /> reversedDepthBuffer
+          (reversed-Z)</label
+        >
+      </fieldset>
+      <fieldset>
+        <legend>Flicker</legend>
+        <button id="measure" type="button">Measure flicker here</button>
+        <small
+          >Nudges the camera by a sub-pixel angle 24 times and counts pixels
+          that keep changing colour; shows them in red (click to clear). About
+          1–1.5k is the edges' noise floor.</small
+        >
+        <div id="flicker"></div>
+      </fieldset>
+      <div id="status"></div>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
