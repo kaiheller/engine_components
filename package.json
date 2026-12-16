@@ -9,6 +9,7 @@
   ],
   "scripts": {
     "dev": "vite --host",
+    "avc": "vite --config avc-zfight/vite.config.ts",
     "build-core": "yarn workspace @thatopen/components build",
     "build-front": "yarn workspace @thatopen/components-front build",
     "build-libraries": "yarn build-core && yarn build-front",
